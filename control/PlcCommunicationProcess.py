@@ -364,7 +364,7 @@ class PlcCommunicationProcess(multiprocessing.Process):
         if not plc.connect(connection_type=self.connection_type):
             return False
         if self.connection_type == "tcp":
-            # PLC 在每次建立 TCP 连接后，都需要先收到完整数据帧才会应答读请求。
+            # 首次连接与重连都先发完整帧，PLC 按帧反馈时随后可直接读。
             try:
                 plc.send_frame(SendMovingFrameData())
             except OSError as e:
@@ -652,6 +652,8 @@ class PlcCommunicationProcess(multiprocessing.Process):
     def _process_txt_replay_frames(self) -> None:
         if self._should_skip_raw_packet():
             return
+        manager = self.frame_queue_manager
+        replace_frame_range = getattr(type(manager), "replace_frame_range", None)
         for _ in range(self.txt_replay_queue_limit):
             try:
                 packet = self.raw_data_queue.get_nowait()
@@ -666,11 +668,16 @@ class PlcCommunicationProcess(multiprocessing.Process):
                 self._handle_frame_packet_received(packet, repeat_count)
                 continue
             written = False
-            for direction in self.frame_queue_manager.active_directions:
+            for direction in manager.active_directions:
                 frame = packet.get(direction)
-                stack = self.frame_queue_manager.frame_stack[direction]
+                if not isinstance(frame, AxisFrameData):
+                    continue
+                if replace_frame_range is not None:
+                    written = replace_frame_range(manager, direction, offset, frame, repeat_count) or written
+                    continue
+                stack = manager.frame_stack[direction]
                 end = min(offset + repeat_count, len(stack))
-                if isinstance(frame, AxisFrameData) and offset < end:
+                if offset < end:
                     stack[offset:end] = [frame] * (end - offset)
                     written = True
             if written:

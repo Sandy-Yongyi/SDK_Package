@@ -1,4 +1,4 @@
-# Acquisition SDK 0.2.1 接口使用说明
+# Acquisition SDK 0.2.2 接口使用说明
 
 本文对应开发发布包中的 `acquisition_sdk.pyi`（Python 3.11、Windows x64）。`.pyi` 是类型提示文件，实际执行的是同目录的 `acquisition_sdk.cp311-win_amd64.pyd`；不是单独可运行的 SDK。示例从发布包目录运行，并保留包内 `model/` 和配置文件。`Any` 表示提示文件未限定类型，不能据此认为可以传入任意对象。
 
@@ -10,7 +10,7 @@
 
 | 名称 | 功能及输入 | 输出 |
 | --- | --- | --- |
-| `__version__` | SDK 版本常量，本版为字符串 `"0.2.1"`。 | `str` |
+| `__version__` | SDK 版本常量，本版为字符串 `"0.2.2"`。 | `str` |
 | `SDK_API_VERSION` | Python 接口版本常量，本版为 `1`。 | `int` |
 | `Int16()` | `typing.Annotated` 的有符号 16 位整数字段标记，无参数。 | 标记对象，占 2 字节。 |
 | `Int32()` | 有符号 32 位整数字段标记，无参数。 | 标记对象，占 4 字节。 |
@@ -46,7 +46,7 @@ assert offset == len(payload) == 302
 | --- | --- | --- |
 | `connect(connection_type='tcp')` | 连接 `tcp` 或绑定 `udp`；无参数默认 TCP。 | `bool`，连接成功为 `True`，失败为 `False`。 |
 | `disconnect(connection_type='tcp')` | 关闭已建立的对应连接。 | `None`；无对应连接时抛 `ValueError`。 |
-| `scan(connection_type='tcp', **kwargs)` | 接收并解析 PLC 帧；TCP 会先发送读请求。`kwargs` 可传 `<字段名>_count` 覆盖列表长度。 | `model.MovingFrameData.ReceiveMovingFrameData`；通讯超时或数据错误可能抛异常。 |
+| `scan(connection_type='tcp', **kwargs)` | 接收并解析 PLC 帧；TCP 调用方先通过 `send_frame()` 发送完整帧，再调用 `scan()` 读取 PLC 反馈。`kwargs` 可传 `<字段名>_count` 覆盖列表长度。 | `model.MovingFrameData.ReceiveMovingFrameData`；通讯超时或数据错误可能抛异常。 |
 | `send_frame(frame)` | 输入 `PlcFrame` 子类实例，序列化并通过 TCP 发送。 | `None`；未连接 TCP 时抛 `ConnectionError`。 |
 
 ## 点云处理
@@ -90,6 +90,7 @@ print(frame.FrameData)
 ### `FrameQueueManager(system_config_path, stack_size=1500, y_min=1100, y_max=3800, y_threshold=10, x_min=0, x_max=900, x_threshold=10, strategy_name='frame_by_frame', machine_config=None, read_data_config=None)`
 
 `read_data_config` 传入 `ReadDataConfig.toml` 的配置字典。独立原点模式下，底部激光对应 `left_down` 和 `right_down` 两个点云方向。
+入队后的帧供只读查询。逐帧槽位通过 `push_frame()`、`replace_frame_range()` 和 `clear()` 更改。
 `create_empty_frame_for_direction(direction)` 按对应方向创建空帧，左右底与实时建帧使用同一套 X 轴分层。
 
 
@@ -99,6 +100,8 @@ print(frame.FrameData)
 | --- | --- | --- |
 | `create_empty_frame_y()` / `create_empty_frame_x()` | 无参数，按构造时 Y/X 范围生成全零分层帧。 | `AxisFrameData`。 |
 | `push_frame(direction, frame_data, repeat_count=1)` | 逐帧模式，将 `AxisFrameData` 按方向前插指定次数并截断尾部；方向不存在或次数不大于零时不写入。 | `None`。 |
+| `has_any_frame_data()` | 查询逐帧队列是否存在非零坐标帧。 | `bool`。 |
+| `replace_frame_range(direction, offset, frame_data, repeat_count=1)` | 原位覆盖槽位并更新非空帧计数，适用于 TXT 回填。 | 写入成功返回 `True`，方向或范围无效返回 `False`。 |
 | `push_workpiece(direction, sn, data)` | 完整工件模式，向方向和设备 SN 对应队列写入工件的深拷贝；队列满时左移。 | `(成功: bool, 插入下标: int 或 None, 是否因满而左移: bool)`。 |
 | `shift_queue(direction, sn)` | 完整工件队列左移，丢弃最旧项。 | 成功 `True`，方向或 SN 不存在为 `False`。 |
 | `clear(direction)` | 清空指定方向的逐帧或完整工件队列。 | `None`；连续模式不支持手动清空，抛 `ValueError`。 |
