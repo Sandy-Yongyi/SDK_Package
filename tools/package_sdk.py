@@ -181,7 +181,7 @@ def main():
 
 Requires Windows x64, CPython 3.11 and the Python/native dependencies in requirements.txt.
 Dependencies are not bundled. The tested environment uses NumPy2.1.3, Open3D0.19.0,
-SciPy1.14.1, PyQt6 6.11.0 and tomlkit0.13.3; the requirements version ranges are not fully certified.
+SciPy1.14.1, PySide6 6.11.2 and tomlkit0.13.3; the requirements version ranges are not fully certified.
 
 Run python main.py, or import acquisition_sdk from your upper-level Python code.
 Keep model/utils, model/MovingFrameData.py, model/gun_distributors and model/tomls.
