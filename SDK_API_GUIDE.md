@@ -1,4 +1,4 @@
-# Acquisition SDK 0.2.3 接口使用说明
+# Acquisition SDK 0.2.4 接口使用说明
 
 本文对应开发发布包中的 `acquisition_sdk.pyi`（Python 3.11、Windows x64）。`.pyi` 是类型提示文件，实际执行的是同目录的 `acquisition_sdk.cp311-win_amd64.pyd`；不是单独可运行的 SDK。示例从发布包目录运行，并保留包内 `model/` 和配置文件。`Any` 表示提示文件未限定类型，不能据此认为可以传入任意对象。
 
@@ -10,7 +10,7 @@
 
 | 名称 | 功能及输入 | 输出 |
 | --- | --- | --- |
-| `__version__` | SDK 版本常量，本版为字符串 `"0.2.3"`。 | `str` |
+| `__version__` | SDK 版本常量，本版为字符串 `"0.2.4"`。 | `str` |
 | `SDK_API_VERSION` | Python 接口版本常量，本版为 `1`。 | `int` |
 | `Int16()` | `typing.Annotated` 的有符号 16 位整数字段标记，无参数。 | 标记对象，占 2 字节。 |
 | `Int32()` | 有符号 32 位整数字段标记，无参数。 | 标记对象，占 4 字节。 |
@@ -58,6 +58,8 @@ assert offset == len(payload) == 302
 | `DataSplitting()` | 构造分割工具；本版精简 `.pyi` 没有提供其方法声明。 | 实例；不把未声明方法视作本交付接口。 |
 | `DataFindBlocks()` | 构造完整工件识别对象，从当前工作目录加载 `model/tomls/ProcessConfig.toml`。 | 实例。 |
 | `DataFindBlocks.start_process(point_cloud, lidar_status, data_dir)` | `point_cloud` 为 `N×3` XYZ NumPy 点云；`lidar_status` 是激光状态整数；`data_dir` 为方向编号。执行滤波、分层、工件分区和框体识别。 | 按配置 `send_data_type`：1 返回逐帧分区列表，其他值返回 `BlockData`；点数不足及处理内部异常均可能返回 `[]`，不能单靠空列表区分两者。 |
+| `DataPartitionWholeCloud(config)` | 构造整云柜体分区处理器，接收 `ProcessConfig.toml` 字典。 | 实例。 |
+| `DataPartitionWholeCloud.process(point_cloud, lidar_status, data_dir)` | 输入完整工件 XYZ 点云、激光状态和方向，识别外框、内框及挂具。 | `BlockData`；点数不足返回 `[]`。 |
 | `build_side_frame(accum, side, process_config)` | `accum` 是方向名到点云数组列表的字典；`side` 为 `left`、`right`、`left_upper`、`right_upper`、`down`、`left_down` 或 `right_down`；`process_config` 是分层参数字典。侧面按 Y 分层统计 X 范围，顶部和底部按 X 分层统计 Y 范围。 | `AxisFrameData`；无有效点的层为零。 |
 
 ```python
